@@ -35,6 +35,9 @@ services:
       - ./logs:/opt/observium/logs
       - ./rrd:/opt/observium/rrd
       - ./hosts:/etc/hosts
+    # fping внутри контейнера (lab-autodiscovery.sh) требует NET_RAW
+    cap_add:
+      - NET_RAW
     networks:
       - observium-net
     depends_on:

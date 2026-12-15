@@ -1,6 +1,12 @@
 # Опрос устройств Observium (cron в контейнере).
 # Задачи выполняются от www-data, чтобы RRD-файлы имели правильного владельца
-# (иначе графики не отрисуются). poller собирает метрики каждые 5 минут,
-# discovery обновляет список устройств и LLDP-соседей каждые 6 минут.
-*/5 * * * * www-data /opt/observium/poller.php -h all >> /dev/null 2>&1
-*/6 * * * * www-data /opt/observium/discovery.php -h all >> /dev/null 2>&1
+# (иначе графики не отрисуются).
+# Оптимизация 15.12.2026 для слабого железа (N150 с троттлингом):
+#  - poller оставлен каждые 5 минут (шаг RRD, менять нельзя без пересоздания графиков);
+#  - discovery разрежен с каждых 6 минут до 4 раз в сутки (был главным потребителем CPU);
+#  - autodiscovery разрежен с каждых 2 часов до 4 раз в сутки;
+#  - flock -n: если предыдущий цикл ещё работает, новый не стартует
+#    (раньше циклы накапливались друг на друге и уводили CPU в 200 МГц).
+*/5 * * * * www-data flock -n /tmp/observium-poller.lock php /opt/observium/poller.php -h all >> /dev/null 2>&1
+23 */6 * * * www-data flock -n /tmp/observium-discovery.lock php /opt/observium/discovery.php -h all >> /dev/null 2>&1
+17 */6 * * * www-data /opt/observium/lab-autodiscovery.sh >> /opt/observium/logs/autodiscovery.log 2>&1

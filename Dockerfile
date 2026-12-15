@@ -1,4 +1,5 @@
-FROM arm64v8/ubuntu:22.04
+# ubuntu:22.04 — мультиарх-образ (amd64/arm64): собирается и на x86_64 (Intel N150), и на ARM (Raspberry Pi)
+FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC
 
@@ -58,8 +59,19 @@ RUN mkdir -p /var/log/supervisor && \
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+COPY icons/redos.svg /opt/observium/html/images/os/redos.svg
+COPY icons/redos.png /opt/observium/html/images/os/redos.png
+
 COPY observium.cron /etc/cron.d/observium
 RUN chmod 644 /etc/cron.d/observium
+
+# Скрипт автообнаружения хостов лаборатории (fping-свип + SNMP-проба)
+COPY lab-autodiscovery.sh /opt/observium/lab-autodiscovery.sh
+RUN chmod +x /opt/observium/lab-autodiscovery.sh
+
+# Настройки автодискавери и оптимизация модулей (дописывается в config.php)
+COPY config-snippet.php /tmp/config-snippet.php
+RUN cat /tmp/config-snippet.php >> /opt/observium/config.php
 
 EXPOSE 80
 ENTRYPOINT ["/entrypoint.sh"]
